@@ -296,11 +296,19 @@ describe("Task 3: Universal Dual-Export Entrypoint", () => {
     };
   };
 
-  test("Loader Pattern 1: Default callable AgyPlugin(mockV1Ctx)", async () => {
+  test("Loader Pattern 1: Default is a plain-object V2 definition (id + setup + server), not a callable", async () => {
+    // V2's loader schema-decodes `default` as an object with id/setup; the
+    // previous shape (V1 server function with properties attached) failed
+    // with SchemaError(Expected object at ["default"]). V1 hooks are reached
+    // via default.server (Pattern 2).
     const mod = await import("../src/index");
-    expect(typeof mod.default).toBe("function");
+    expect(typeof mod.default).toBe("object");
+    expect(mod.default).not.toBeNull();
+    expect(mod.default.id).toBe("opencode-agy");
+    expect(typeof mod.default.setup).toBe("function");
+    expect(typeof mod.default.server).toBe("function");
 
-    const hooks = await mod.default(fakeV1Ctx());
+    const hooks = await mod.default.server(fakeV1Ctx());
     expect(hooks).toBeDefined();
     expect(hooks.tool?.agy).toBeDefined();
     expect(hooks.config).toBeDefined();

@@ -27,8 +27,13 @@ describe("entry module export surface", () => {
     expect(Object.keys(entry).sort()).toEqual(["default"]);
   });
 
-  test("default export keeps attached id/server/setup for programmatic consumers", () => {
+  test("default export is a plain-object V2 definition with id/setup/server", () => {
     const plugin = entry.default;
+    // V2's loader schema-decodes `default` as an object; a function export
+    // (the previous V1-function-with-properties shape) fails with
+    // SchemaError(Expected object at ["default"]).
+    expect(typeof plugin).toBe("object");
+    expect(plugin).not.toBeNull();
     expect(plugin.id).toBe("opencode-agy");
     expect(typeof plugin.server).toBe("function");
     expect(typeof plugin.setup).toBe("function");

@@ -71,15 +71,16 @@ function fakeCtx(): PluginInput {
 describe("plugin module shape", () => {
   test("exports the universal plugin as default (named exports removed: opencode 1.19.4 loader invokes every function export)", async () => {
     const mod = await import("../src/index.ts");
-    expect(typeof mod.default).toBe("function");
+    expect(typeof mod.default).toBe("object");
+    expect(mod.default).not.toBeNull();
     expect(mod.default.id).toBe("opencode-agy");
     expect(typeof mod.default.server).toBe("function");
     expect(typeof mod.default.setup).toBe("function");
   });
 
-  test("plugin function returns hooks with exactly tool + config", async () => {
+  test("plugin server returns hooks with exactly tool + config", async () => {
     const { default: AgyPlugin } = await import("../src/index.ts");
-    const hooks = await AgyPlugin(fakeCtx());
+    const hooks = await AgyPlugin.server(fakeCtx());
     expect(hooks).toBeDefined();
     expect(hooks.tool).toBeDefined();
     expect(hooks.tool?.agy).toBeDefined();
@@ -92,7 +93,7 @@ describe("plugin module shape", () => {
 describe("plugin config hook behavior", () => {
   async function getConfigHook(): Promise<NonNullable<Hooks["config"]>> {
     const { default: AgyPlugin } = await import("../src/index.ts");
-    const hooks = await AgyPlugin(fakeCtx());
+    const hooks = await AgyPlugin.server(fakeCtx());
     const hook = hooks.config;
     if (hook === undefined) throw new Error("AgyPlugin must expose a config hook");
     return hook;
@@ -177,7 +178,7 @@ describe("plugin config hook behavior", () => {
 describe("agy tool tier schema contracts (v0.8.0)", () => {
   async function tierSchema(): Promise<z.ZodTypeAny> {
     const { default: AgyPlugin } = await import("../src/index.ts");
-    const hooks = await AgyPlugin(fakeCtx());
+    const hooks = await AgyPlugin.server(fakeCtx());
     const toolDefinition = hooks.tool?.agy;
     if (toolDefinition === undefined) throw new Error("AgyPlugin must expose the agy tool");
     return toolDefinition.args.tier;

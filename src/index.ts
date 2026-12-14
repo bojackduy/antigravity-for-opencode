@@ -4,7 +4,7 @@ import { runAgy, AgyError, isValidConversationId, redactError, scrubSecrets } fr
 import { buildAgyToolResult, createAgyCommand, isCommandDef, upsertRegistryEntry } from "./agy-command";
 import { setupV2Plugin } from "./agy-v2";
 
-export interface UniversalAgyPlugin extends Plugin {
+export interface UniversalAgyPlugin {
   id: string;
   server: Plugin;
   setup: (ctx: any) => Promise<void> | void;
@@ -177,10 +177,18 @@ const v1Server: Plugin = async (ctx) => {
   };
 };
 
-const AgyPlugin = v1Server as UniversalAgyPlugin;
-AgyPlugin.id = "opencode-agy";
-AgyPlugin.server = v1Server;
-AgyPlugin.setup = setupV2Plugin;
+// V2's loader schema-decodes the default export as a plain object with an
+// `id` and a `setup` (or `effect`) function. Reusing the V1 server *function*
+// as the export identity and hanging properties on it fails that schema
+// ("Expected object at [\"default\"]", PluginModule.LoadError) before setup
+// ever runs, so the default export must be a fresh object literal. V1 hosts
+// reach the implementation through `.server` (object entrypoints: supported
+// in OpenCode 1.18.29+).
+const AgyPlugin: UniversalAgyPlugin = {
+  id: "opencode-agy",
+  server: v1Server,
+  setup: setupV2Plugin,
+};
 
 // The entry module's runtime export surface MUST stay exactly { default }:
 // opencode 1.19.4's legacy plugin loader walks every runtime export and
